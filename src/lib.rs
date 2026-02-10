@@ -7,7 +7,7 @@ mod rtlsdr;
 pub mod tuners;
 
 use device::Device;
-use device::KNOWN_DEVICES;
+use device::is_known_device;
 use error::Result;
 use rtlsdr::RtlSdr as Sdr;
 
@@ -42,13 +42,11 @@ pub fn enumerate() -> Result<Vec<DeviceInfo>> {
 
     for found in devices.iter() {
         let device_desc = found.device_descriptor()?;
-        for dev in KNOWN_DEVICES.iter() {
-            if device_desc.vendor_id() == dev.vid && device_desc.product_id() == dev.pid {
-                let dev = found.open()?;
-                let serial = dev.read_serial_number_string_ascii(&device_desc)?;
-                devs.push(DeviceInfo { index, serial });
-                index += 1;
-            }
+        if is_known_device(&device_desc) {
+            let dev = found.open()?;
+            let serial = dev.read_serial_number_string_ascii(&device_desc)?;
+            devs.push(DeviceInfo { index, serial });
+            index += 1;
         }
     }
     Ok(devs)

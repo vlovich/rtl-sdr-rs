@@ -4,7 +4,7 @@ use crate::error::Result;
 use crate::error::RtlsdrError::RtlsdrErr;
 use rusb::{Context, UsbContext};
 
-use super::KNOWN_DEVICES;
+use super::is_known_device;
 
 #[derive(Debug)]
 pub struct DeviceHandle {
@@ -25,16 +25,14 @@ impl DeviceHandle {
 
         for found in devices.iter() {
             let device_desc = found.device_descriptor()?;
-            for dev in KNOWN_DEVICES.iter() {
-                if device_desc.vendor_id() == dev.vid && device_desc.product_id() == dev.pid {
-                    if index == 0 {
-                        let mut dev = found.open()?;
-                        dev.set_auto_detach_kernel_driver(true).ok();
-                        return Ok(dev);
-                    } else {
-                        index -= 1;
-                    }
+            if is_known_device(&device_desc) {
+                if index == 0 {
+                    let dev = found.open()?;
+                    dev.set_auto_detach_kernel_driver(true).ok();
+                    return Ok(dev);
                 }
+
+                index -= 1;
             }
         }
         Err(RtlsdrErr("No device found".to_string()))

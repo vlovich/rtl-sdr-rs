@@ -1,5 +1,7 @@
 #![allow(dead_code)]
 
+use std::collections::{HashMap, HashSet};
+use std::sync::LazyLock;
 use std::time::Duration;
 
 pub struct UsbDeviceSignature {
@@ -7,7 +9,7 @@ pub struct UsbDeviceSignature {
     pub pid: u16,
     pub description: &'static str,
 }
-pub const KNOWN_DEVICES: &[UsbDeviceSignature; 42] = &[
+const KNOWN_DEVICES: &[UsbDeviceSignature; 42] = &[
     UsbDeviceSignature {
         vid: 0x0bda,
         pid: 0x2832,
@@ -219,6 +221,18 @@ pub const KNOWN_DEVICES: &[UsbDeviceSignature; 42] = &[
         description: "PROlectrix DV107669",
     },
 ];
+
+static DEVICE_LOOKUP: LazyLock<HashSet<(u16, u16)>> =
+    LazyLock::new(|| {
+        KNOWN_DEVICES
+            .iter()
+            .map(|device| (device.vid, device.pid))
+            .collect()
+    });
+
+pub fn is_known_device(dev: &rusb::DeviceDescriptor) -> bool {
+    DEVICE_LOOKUP.contains(&(dev.vendor_id(), dev.product_id()))
+}
 
 pub const EEPROM_ADDR: u16 = 0xa0;
 pub const EEPROM_SIZE: usize = 256;
